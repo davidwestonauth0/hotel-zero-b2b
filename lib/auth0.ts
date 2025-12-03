@@ -1,4 +1,6 @@
 import { Auth0Client } from "@auth0/nextjs-auth0/server"
+import { NextResponse } from 'next/server'
+
 
 export const auth0 = new Auth0Client({
   authorizationParameters: {
@@ -20,13 +22,21 @@ export const auth0 = new Auth0Client({
 async onCallback(error, context, session) {
     // redirect the user to a custom error page
     if (error) {
+        console.log("in error")
+        console.log(error.cause)
+        if (error.cause.toString().includes("client requires organization membership")) {
+              return NextResponse.redirect(
+                new URL(`https://hotelzero.westondemos.co.uk/auth/login`)
+              );
+        } else {
       return NextResponse.redirect(
         new URL(`/error?error=${error.message}`, process.env.APP_BASE_URL)
       );
     }
+    }
 
-    console.log(session);
-    console.log(context)
+    console.log(session.user);
+    //console.log(context)
 
     // complete the redirect to the provided returnTo URL
     return NextResponse.redirect(

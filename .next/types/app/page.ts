@@ -1,4 +1,4 @@
-// File: /Users/david.weston/Documents/v0-hotel-booking-site-new/app/page.tsx
+// File: /Users/david.weston/Documents/v0-hotel-booking-site-b2b/app/page.tsx
 import * as entry from '../../../app/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 
