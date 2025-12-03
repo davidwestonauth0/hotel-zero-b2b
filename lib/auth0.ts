@@ -15,7 +15,7 @@ export const auth0 = new Auth0Client({
 
       // 2. CRITICAL: You must return the modified session
       return session;
-    }
+    },
 
 async onCallback(error, context, session) {
     // redirect the user to a custom error page
