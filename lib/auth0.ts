@@ -17,4 +17,21 @@ export const auth0 = new Auth0Client({
       return session;
     }
 
+async onCallback(error, context, session) {
+    // redirect the user to a custom error page
+    if (error) {
+      return NextResponse.redirect(
+        new URL(`/error?error=${error.message}`, process.env.APP_BASE_URL)
+      );
+    }
+
+    console.log(session);
+    console.log(context)
+
+    // complete the redirect to the provided returnTo URL
+    return NextResponse.redirect(
+      new URL(context.returnTo || "/", process.env.APP_BASE_URL)
+    );
+  }
+
 });
