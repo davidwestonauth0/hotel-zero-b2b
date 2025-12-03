@@ -16,7 +16,7 @@ export function Header() {
             <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
               <Hotel className="w-6 h-6 text-primary-foreground" />
             </div>
-            <span>HotelZero</span>
+            <span>HotelZero - Business Booker</span>
           </Link>
 
           <nav className="flex items-center gap-4">
