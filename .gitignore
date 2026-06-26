@@ -1,4 +1,8 @@
-git rm -r without --cached# Logs
+# Next.js build output
+.next/
+out/
+
+# Logs
 logs
 *.log
 npm-debug.log*
