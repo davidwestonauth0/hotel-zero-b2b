@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useUser } from "@auth0/nextjs-auth0/client" // Updated import path
 import { Button } from "@/components/ui/button"
-import { Hotel, User } from "lucide-react"
+import { Hotel, User, Settings } from "lucide-react"
 
 export function Header() {
   const { user, isLoading } = useUser()
@@ -32,6 +32,13 @@ export function Header() {
                     <Link href="/bookings" className="text-foreground hover:text-primary transition-colors">
                       My Bookings
                     </Link>
+
+                    {user.org_id && (
+                      <Link href="/portal" className="text-foreground hover:text-primary transition-colors flex items-center gap-1">
+                        <Settings className="w-4 h-4" />
+                        <span className="hidden md:inline">Business Portal</span>
+                      </Link>
+                    )}
 
                     <Button variant="outline" size="sm" onClick={() => (window.location.href = "/auth/logout")}>
                       Sign Out
@@ -62,8 +69,8 @@ export function Header() {
                         Sign In
                       </Button>
                     </Link>
-                    <Link href="/auth/login?screen_hint=signup">
-                      <Button size="sm">Sign Up</Button>
+                    <Link href="/auth/register">
+                      <Button size="sm">Create Business Account</Button>
                     </Link>
                   </>
                 )}
