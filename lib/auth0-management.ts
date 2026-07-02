@@ -314,6 +314,29 @@ export async function deleteConnection(connectionId: string) {
   return mgmtFetch(`/connections/${connectionId}`, { method: "DELETE" })
 }
 
+// ─── Self-Service SSO ─────────────────────────────────────────────────────────
+
+export async function ensureSelfServiceProfile(): Promise<string> {
+  const existing = await mgmtFetch("/self-service-profiles?per_page=1")
+  if (existing?.length) return existing[0].id
+  const profile = await mgmtFetch("/self-service-profiles", {
+    method: "POST",
+    body: JSON.stringify({
+      name: "default",
+      user_attributes: [],
+      allowed_strategies: ["samlp", "oidc"],
+    }),
+  })
+  return profile.id
+}
+
+export async function createSsoTicket(profileId: string, orgId: string, ttlSec = 3600) {
+  return mgmtFetch(`/self-service-profiles/${profileId}/sso-ticket`, {
+    method: "POST",
+    body: JSON.stringify({ organization_id: orgId, ttl_sec: ttlSec }),
+  })
+}
+
 // ─── SCIM ─────────────────────────────────────────────────────────────────────
 
 export async function getScimConfiguration(connectionId: string) {
