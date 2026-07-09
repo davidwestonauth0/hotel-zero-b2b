@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server'
 export const auth0 = new Auth0Client({
   authorizationParameters: {
     scope: "openid profile email",
+    connection: "hotel-zero-b2b",
   },
 
     async beforeSessionSaved(session, idToken) {
@@ -24,7 +25,7 @@ async onCallback(error, context, session) {
     if (error) {
         console.log("in error")
         console.log(error.cause)
-        if (error.cause.toString().includes("client requires organization membership")) {
+        if (String(error.cause).includes("client requires organization membership")) {
               return NextResponse.redirect(
                 new URL(`https://hotelzero.westondemos.co.uk/auth/login`)
               );
@@ -35,7 +36,7 @@ async onCallback(error, context, session) {
     }
     }
 
-    console.log(session.user);
+    console.log(session?.user);
     //console.log(context)
 
     // complete the redirect to the provided returnTo URL
