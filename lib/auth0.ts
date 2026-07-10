@@ -8,8 +8,7 @@ export function getDomain(): string {
 
 export const auth0 = new Auth0Client({
   authorizationParameters: {
-    scope: "openid profile email",
-    connection: "hotel-zero-b2b",
+    scope: "openid offline_access profile email",
   },
 
     async beforeSessionSaved(session, idToken) {
