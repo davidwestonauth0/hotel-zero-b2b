@@ -1,6 +1,10 @@
 import { Auth0Client } from "@auth0/nextjs-auth0/server"
 import { NextResponse } from 'next/server'
 
+export function getDomain(): string {
+  const issuerUrl = process.env.AUTH0_ISSUER_BASE_URL || process.env.AUTH0_DOMAIN || ""
+  return issuerUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "")
+}
 
 export const auth0 = new Auth0Client({
   authorizationParameters: {

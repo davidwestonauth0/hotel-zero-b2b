@@ -8,16 +8,16 @@ import { Card } from "@/components/ui/card"
 import { Users, Check } from "lucide-react"
 
 interface Room {
-  id: number
+  id: string
   type: string
   price: number
   capacity: number
-  available: number
+  available_count: number
 }
 
 interface RoomSelectionProps {
   hotel: {
-    id: number
+    id: string
     name: string
     rooms: Room[]
   }
@@ -70,7 +70,7 @@ export function RoomSelection({ hotel, checkIn, checkOut, guests }: RoomSelectio
                     <Users className="w-4 h-4" />
                     <span className="text-sm">Up to {room.capacity} guests</span>
                   </div>
-                  <span className="text-sm">{room.available} rooms available</span>
+                  <span className="text-sm">{room.available_count} rooms available</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <div className="flex items-center gap-1 text-sm text-muted-foreground">

@@ -16,9 +16,9 @@ interface HotelDetailsProps {
     name: string
     location: string
     rating: number
-    reviews: number
+    reviews_count: number
     description: string
-    image: string
+    image_url: string | null
     amenities: string[]
   }
   checkIn?: string
@@ -39,7 +39,7 @@ export function HotelDetails({ hotel, checkIn, checkOut, guests }: HotelDetailsP
           <div className="flex items-center gap-1">
             <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
             <span className="font-semibold text-foreground">{hotel.rating}</span>
-            <span>({hotel.reviews} reviews)</span>
+            <span>({hotel.reviews_count} reviews)</span>
           </div>
         </div>
         {checkIn && checkOut && (
@@ -54,7 +54,7 @@ export function HotelDetails({ hotel, checkIn, checkOut, guests }: HotelDetailsP
       </div>
 
       <div className="relative h-96 bg-muted rounded-xl overflow-hidden mb-8">
-        <img src={hotel.image || "/placeholder.svg"} alt={hotel.name} className="w-full h-full object-cover" />
+        <img src={hotel.image_url || "/placeholder.svg"} alt={hotel.name} className="w-full h-full object-cover" />
       </div>
 
       <div className="grid md:grid-cols-3 gap-8 mb-8">
