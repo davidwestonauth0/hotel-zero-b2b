@@ -33,8 +33,10 @@ async onCallback(error, context, session) {
                 new URL(`https://hotelzero.westondemos.co.uk/auth/login`)
               );
         } else {
+      const params = new URLSearchParams({ error: error.message })
+      if (error.cause) params.set("cause", String(error.cause))
       return NextResponse.redirect(
-        new URL(`/error?error=${error.message}`, process.env.APP_BASE_URL)
+        new URL(`/error?${params}`, process.env.APP_BASE_URL)
       );
     }
     }

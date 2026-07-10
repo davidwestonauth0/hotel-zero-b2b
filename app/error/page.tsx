@@ -41,9 +41,9 @@ function resolveError(raw: string | null): { title: string; description: string 
 export default async function ErrorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string; cause?: string }>
 }) {
-  const { error } = await searchParams
+  const { error, cause } = await searchParams
   const { title, description } = resolveError(error ?? null)
 
   return (
@@ -69,6 +69,13 @@ export default async function ErrorPage({
           <Alert variant="destructive">
             <AlertDescription>{description}</AlertDescription>
           </Alert>
+
+          {cause && (
+            <div className="rounded-md border bg-muted/50 px-4 py-3 space-y-1">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Error detail</p>
+              <p className="text-sm font-mono text-foreground break-all">{cause}</p>
+            </div>
+          )}
 
           <div className="flex gap-3">
             <Button asChild>
