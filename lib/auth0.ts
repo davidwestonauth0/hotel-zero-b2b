@@ -41,10 +41,10 @@ async onCallback(error, context, session) {
     }
     }
 
-    console.log(session?.user);
-    //console.log(context)
+    if (!session?.user?.org_id) {
+      return NextResponse.redirect(new URL("https://hotelzero.westondemos.co.uk/"))
+    }
 
-    // complete the redirect to the provided returnTo URL
     return NextResponse.redirect(
       new URL(context.returnTo || "/", process.env.APP_BASE_URL)
     );
