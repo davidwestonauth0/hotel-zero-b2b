@@ -12,6 +12,7 @@ import {
   BarChart3,
   Home,
   MessageSquare,
+  LockKeyhole,
 } from "lucide-react"
 
 const navItems = [
@@ -21,6 +22,7 @@ const navItems = [
   { href: "/portal/employee-questions", label: "Employee questions", icon: HelpCircle, stub: true },
   { href: "/portal/company", label: "Company details", icon: Building2 },
   { href: "/portal/federation", label: "Security & federation", icon: Shield },
+  { href: "/portal/security", label: "Security policies", icon: LockKeyhole },
 ]
 
 const iconNavItems = [
@@ -28,7 +30,7 @@ const iconNavItems = [
   { href: "/portal/employees", label: "Manage employees", icon: Users },
   { href: "/portal/company", label: "Company details", icon: Building2 },
   { href: "/portal/federation", label: "Security & federation", icon: Shield },
-  { href: "/bookings", label: "Bookings", icon: BarChart3 },
+  { href: "/portal/security", label: "Security policies", icon: LockKeyhole },
   { href: "/portal/employee-questions", label: "Employee questions", icon: MessageSquare, stub: true },
 ]
 
