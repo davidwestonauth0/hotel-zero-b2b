@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { auth0 } from "@/lib/auth0"
-import { ensureSelfServiceProfile, createSsoTicket } from "@/lib/auth0-management"
+import { createSsoTicket } from "@/lib/auth0-management"
 
 export async function POST() {
   const session = await auth0.getSession()
@@ -10,8 +10,7 @@ export async function POST() {
   if (!orgId) return NextResponse.json({ error: "No organisation" }, { status: 403 })
 
   try {
-    const profileId = await ensureSelfServiceProfile()
-    const ticket = await createSsoTicket(profileId, orgId)
+    const ticket = await createSsoTicket(orgId)
     return NextResponse.json({ ticket_url: ticket.ticket })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
