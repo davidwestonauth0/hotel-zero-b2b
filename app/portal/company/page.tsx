@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Separator } from "@/components/ui/separator"
 import { Building2, Loader2 } from "lucide-react"
+import { useStepupGuard } from "@/hooks/use-stepup-guard"
 
 interface OrgData {
   id: string
@@ -17,6 +18,7 @@ interface OrgData {
 }
 
 export default function CompanyDetailsPage() {
+  const { checking } = useStepupGuard("manage:company")
   const [org, setOrg] = useState<OrgData | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -80,6 +82,8 @@ export default function CompanyDetailsPage() {
       setSaving(false)
     }
   }
+
+  if (checking) return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
 
   if (loading) {
     return (

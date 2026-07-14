@@ -17,6 +17,7 @@ import {
   ExternalLink,
   Info,
 } from "lucide-react"
+import { useStepupGuard } from "@/hooks/use-stepup-guard"
 
 interface Connection {
   connection_id: string
@@ -151,6 +152,7 @@ function ScimPanel({ connectionId }: { connectionId: string }) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function FederationPage() {
+  const { checking } = useStepupGuard("manage:federation")
   const [connections, setConnections] = useState<Connection[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -200,6 +202,8 @@ export default function FederationPage() {
       setRemoving(null)
     }
   }
+
+  if (checking) return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">

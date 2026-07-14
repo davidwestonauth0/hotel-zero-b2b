@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useUser } from "@auth0/nextjs-auth0"
+import { useStepupGuard } from "@/hooks/use-stepup-guard"
 import Link from "next/link"
 import { Header } from "@/components/header"
 import { Button } from "@/components/ui/button"
@@ -10,6 +11,7 @@ import { Card } from "@/components/ui/card"
 import { CheckCircle2 } from "lucide-react"
 
 function ConfirmationContent() {
+  const { checking } = useStepupGuard("make:booking")
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user } = useUser()
@@ -25,7 +27,7 @@ function ConfirmationContent() {
     setBooking(JSON.parse(completedBooking))
   }, [router])
 
-  if (!booking) {
+  if (checking || !booking) {
     return null
   }
 

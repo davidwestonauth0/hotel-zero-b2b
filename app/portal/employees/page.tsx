@@ -16,7 +16,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { UserPlus, Download, Search, MoreHorizontal, Trash2, UserCog, Info } from "lucide-react"
+import { UserPlus, Download, Search, MoreHorizontal, Trash2, UserCog, Info, Loader2 } from "lucide-react"
+import { useStepupGuard } from "@/hooks/use-stepup-guard"
 
 interface Member {
   user_id: string
@@ -39,6 +40,7 @@ function initials(name: string) {
 }
 
 export default function ManageEmployeesPage() {
+  const { checking } = useStepupGuard("manage:employees")
   const { user } = useUser()
   const [members, setMembers] = useState<Member[]>([])
   const [total, setTotal] = useState(0)
@@ -96,6 +98,8 @@ export default function ManageEmployeesPage() {
     a.click()
     URL.revokeObjectURL(url)
   }
+
+  if (checking) return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">

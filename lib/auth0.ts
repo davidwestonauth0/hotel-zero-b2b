@@ -9,6 +9,7 @@ export function getDomain(): string {
 export const auth0 = new Auth0Client({
   authorizationParameters: {
     scope: "openid offline_access profile email",
+    audience: process.env.BOOKINGS_AUDIENCE,
   },
 
     async beforeSessionSaved(session, idToken) {
