@@ -316,12 +316,16 @@ export async function deleteConnection(connectionId: string) {
 
 // ─── Self-Service SSO ─────────────────────────────────────────────────────────
 
-export async function createSsoTicket(orgId: string, ttlSec = 3600) {
+export async function createSsoTicket(orgId: string, connectionId?: string, ttlSec = 3600) {
   const profileId = process.env.AUTH0_SSP_ID
   if (!profileId) throw new Error("AUTH0_SSP_ID is not set")
+  const connectionField = connectionId
+    ? { connection_id: connectionId }
+    : { connection_config: { name: `sso-${orgId.replace("org_", "")}` } }
   return mgmtFetch(`/self-service-profiles/${profileId}/sso-ticket`, {
     method: "POST",
     body: JSON.stringify({
+      ...connectionField,
       enabled_organizations: [{ organization_id: orgId }],
       ttl_sec: ttlSec,
     }),

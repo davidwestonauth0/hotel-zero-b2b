@@ -53,7 +53,7 @@ export async function GET() {
   if (!orgId) return NextResponse.json({ error: "No organisation" }, { status: 403 })
 
   if (!hasRequiredScope(session)) {
-    return NextResponse.json({ error: "step_up_required" }, { status: 403 })
+    return NextResponse.json({ error: "step_up_required", org_id: orgId }, { status: 403 })
   }
 
   try {

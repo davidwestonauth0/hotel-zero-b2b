@@ -99,11 +99,12 @@ function FieldRow({
 
 // ─── Step-up gate ─────────────────────────────────────────────────────────────
 
-function StepUpGate() {
+function StepUpGate({ orgId }: { orgId?: string }) {
   const handleStepUp = () => {
     const loginUrl = new URL("/auth/login", window.location.origin)
     loginUrl.searchParams.set("returnTo", "/portal/security")
     loginUrl.searchParams.set("scope", STEP_UP_SCOPES)
+    if (orgId) loginUrl.searchParams.set("organization", orgId)
     window.location.href = loginUrl.toString()
   }
 
@@ -372,12 +373,14 @@ function SecurityPolicyForm({ initialData }: { initialData: { securityPolicy: an
 export default function SecurityPage() {
   const [state, setState] = useState<"loading" | "step_up" | "ready">("loading")
   const [initialData, setInitialData] = useState<{ securityPolicy: any; factors: any } | null>(null)
+  const [stepUpOrgId, setStepUpOrgId] = useState<string | null>(null)
 
   useEffect(() => {
     fetch("/api/portal/security-policy")
       .then(async (r) => {
         const data = await r.json()
         if (r.status === 403 && data.error === "step_up_required") {
+          setStepUpOrgId(data.org_id ?? null)
           setState("step_up")
         } else if (!r.ok) {
           setState("step_up")
@@ -397,6 +400,6 @@ export default function SecurityPage() {
     )
   }
 
-  if (state === "step_up") return <StepUpGate />
+  if (state === "step_up") return <StepUpGate orgId={stepUpOrgId ?? undefined} />
   return <SecurityPolicyForm initialData={initialData} />
 }
