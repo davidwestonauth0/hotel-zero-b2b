@@ -333,7 +333,7 @@ export async function ensureSelfServiceProfile(): Promise<string> {
 export async function createSsoTicket(profileId: string, orgId: string, ttlSec = 3600) {
   return mgmtFetch(`/self-service-profiles/${profileId}/sso-ticket`, {
     method: "POST",
-    body: JSON.stringify({ organization_id: orgId, ttl_sec: ttlSec }),
+    body: JSON.stringify({ org_id: orgId, ttl_sec: ttlSec }),
   })
 }
 
