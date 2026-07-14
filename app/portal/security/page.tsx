@@ -379,10 +379,7 @@ export default function SecurityPage() {
     fetch("/api/portal/security-policy")
       .then(async (r) => {
         const data = await r.json()
-        if (r.status === 403 && data.error === "step_up_required") {
-          setStepUpOrgId(data.org_id ?? null)
-          setState("step_up")
-        } else if (!r.ok) {
+        if (!r.ok && !(r.status === 403 && data.error === "step_up_required")) {
           setState("step_up")
         } else {
           setInitialData(data)

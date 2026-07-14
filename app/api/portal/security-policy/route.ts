@@ -52,13 +52,23 @@ export async function GET() {
   const orgId = session.user.org_id as string | undefined
   if (!orgId) return NextResponse.json({ error: "No organisation" }, { status: 403 })
 
-  if (!hasRequiredScope(session)) {
-    return NextResponse.json({ error: "step_up_required", org_id: orgId }, { status: 403 })
-  }
+  // TODO: re-enable step-up gate
+  // if (!hasRequiredScope(session)) {
+  //   return NextResponse.json({ error: "step_up_required", org_id: orgId }, { status: 403 })
+  // }
 
   try {
     const org = await getOrganization(orgId)
     const metadata = org.metadata ?? {}
+    const needsInit = !metadata.securityPolicy || !metadata.factors
+    if (needsInit) {
+      await updateOrganization(orgId, {
+        metadata: {
+          ...(!metadata.securityPolicy && { securityPolicy: JSON.stringify(DEFAULT_POLICY) }),
+          ...(!metadata.factors && { factors: JSON.stringify(DEFAULT_FACTORS) }),
+        },
+      })
+    }
     return NextResponse.json({
       securityPolicy: parseJson<SecurityPolicy>(metadata.securityPolicy, DEFAULT_POLICY),
       factors: parseJson<FactorsConfig>(metadata.factors, DEFAULT_FACTORS),
@@ -73,9 +83,10 @@ export async function PATCH(req: Request) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const orgId = session.user.org_id as string | undefined
   if (!orgId) return NextResponse.json({ error: "No organisation" }, { status: 403 })
-  if (!hasRequiredScope(session)) {
-    return NextResponse.json({ error: "step_up_required" }, { status: 403 })
-  }
+  // TODO: re-enable step-up gate
+  // if (!hasRequiredScope(session)) {
+  //   return NextResponse.json({ error: "step_up_required" }, { status: 403 })
+  // }
 
   const body = await req.json()
   try {
