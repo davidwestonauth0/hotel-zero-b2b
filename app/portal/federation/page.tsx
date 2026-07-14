@@ -152,7 +152,7 @@ function ScimPanel({ connectionId }: { connectionId: string }) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function FederationPage() {
-  const { checking } = useStepupGuard("manage:federation")
+  const { checking, unauthorized } = useStepupGuard("manage:federation")
   const [connections, setConnections] = useState<Connection[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -204,6 +204,7 @@ export default function FederationPage() {
   }
 
   if (checking) return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+  if (unauthorized) return <div className="py-16 text-center text-muted-foreground">You are not authorised to access this page.</div>
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">

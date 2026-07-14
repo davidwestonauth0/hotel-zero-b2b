@@ -4,6 +4,8 @@ import { useEffect, useState } from "react"
 
 export function useStepupGuard(requiredScope: string) {
   const [checking, setChecking] = useState(true)
+  const [unauthorized, setUnauthorized] = useState(false)
+  const attemptKey = `stepup_attempted_${requiredScope}`
 
   useEffect(() => {
     fetch("/api/portal/session-info")
@@ -11,18 +13,25 @@ export function useStepupGuard(requiredScope: string) {
       .then(({ scope, org_id }) => {
         const granted = (scope ?? "").split(" ").filter(Boolean)
         if (!granted.includes(requiredScope)) {
-          const loginUrl = new URL("/auth/login", window.location.origin)
-          loginUrl.searchParams.set("returnTo", window.location.pathname)
-          loginUrl.searchParams.set("scope", `openid offline_access profile email ${requiredScope}`)
-          if (org_id) loginUrl.searchParams.set("organization", org_id)
-          window.location.href = loginUrl.toString()
-          // stay in checking state while navigating
+          const alreadyAttempted = sessionStorage.getItem(attemptKey) === "1"
+          if (alreadyAttempted) {
+            setUnauthorized(true)
+            setChecking(false)
+          } else {
+            sessionStorage.setItem(attemptKey, "1")
+            const loginUrl = new URL("/auth/login", window.location.origin)
+            loginUrl.searchParams.set("returnTo", window.location.pathname)
+            loginUrl.searchParams.set("scope", `openid offline_access profile email ${requiredScope}`)
+            if (org_id) loginUrl.searchParams.set("organization", org_id)
+            window.location.href = loginUrl.toString()
+          }
         } else {
+          sessionStorage.removeItem(attemptKey)
           setChecking(false)
         }
       })
       .catch(() => setChecking(false))
   }, [requiredScope])
 
-  return { checking }
+  return { checking, unauthorized }
 }

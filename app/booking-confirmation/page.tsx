@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card"
 import { CheckCircle2 } from "lucide-react"
 
 function ConfirmationContent() {
-  const { checking } = useStepupGuard("make:booking")
+  const { checking, unauthorized } = useStepupGuard("make:booking")
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user } = useUser()
@@ -27,9 +27,9 @@ function ConfirmationContent() {
     setBooking(JSON.parse(completedBooking))
   }, [router])
 
-  if (checking || !booking) {
-    return null
-  }
+  if (checking) return null
+  if (unauthorized) return <div className="py-16 text-center text-muted-foreground">You are not authorised to complete this booking.</div>
+  if (!booking) return null
 
   return (
     <div className="min-h-screen bg-background">

@@ -40,7 +40,7 @@ function initials(name: string) {
 }
 
 export default function ManageEmployeesPage() {
-  const { checking } = useStepupGuard("manage:employees")
+  const { checking, unauthorized } = useStepupGuard("manage:employees")
   const { user } = useUser()
   const [members, setMembers] = useState<Member[]>([])
   const [total, setTotal] = useState(0)
@@ -100,6 +100,7 @@ export default function ManageEmployeesPage() {
   }
 
   if (checking) return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+  if (unauthorized) return <div className="py-16 text-center text-muted-foreground">You are not authorised to access this page.</div>
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">

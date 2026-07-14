@@ -18,7 +18,7 @@ interface OrgData {
 }
 
 export default function CompanyDetailsPage() {
-  const { checking } = useStepupGuard("manage:company")
+  const { checking, unauthorized } = useStepupGuard("manage:company")
   const [org, setOrg] = useState<OrgData | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -84,6 +84,7 @@ export default function CompanyDetailsPage() {
   }
 
   if (checking) return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+  if (unauthorized) return <div className="py-16 text-center text-muted-foreground">You are not authorised to access this page.</div>
 
   if (loading) {
     return (
