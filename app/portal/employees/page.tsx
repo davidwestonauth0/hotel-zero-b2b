@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback } from "react"
 import Link from "next/link"
-import { useUser } from "@auth0/nextjs-auth0/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -40,8 +39,7 @@ function initials(name: string) {
 }
 
 export default function ManageEmployeesPage() {
-  const { checking, unauthorized } = useStepupGuard("manage:employees")
-  const { user } = useUser()
+  const { checking, unauthorized, userId } = useStepupGuard("manage:employees")
   const [members, setMembers] = useState<Member[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -203,7 +201,7 @@ export default function ManageEmployeesPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {member.user_id !== user?.sub && (
+                    {member.user_id !== userId && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="sm" className="h-8 w-8 p-0">

@@ -5,11 +5,13 @@ import { useEffect, useState } from "react"
 export function useStepupGuard(requiredScope: string) {
   const [checking, setChecking] = useState(true)
   const [unauthorized] = useState(false)
+  const [userId, setUserId] = useState<string | null>(null)
 
   useEffect(() => {
     fetch("/api/portal/session-info")
       .then((r) => r.json())
-      .then(({ scope, org_id }) => {
+      .then(({ scope, org_id, sub }) => {
+        setUserId(sub ?? null)
         const granted = (scope ?? "").split(" ").filter(Boolean)
         if (!granted.includes(requiredScope)) {
           const loginUrl = new URL("/auth/login", window.location.origin)
@@ -24,5 +26,5 @@ export function useStepupGuard(requiredScope: string) {
       .catch(() => setChecking(false))
   }, [requiredScope])
 
-  return { checking, unauthorized }
+  return { checking, unauthorized, userId }
 }

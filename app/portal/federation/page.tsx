@@ -2,20 +2,13 @@
 
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
 import {
   Shield,
   Trash2,
-  RefreshCw,
-  Copy,
-  CheckCircle2,
   Loader2,
   ExternalLink,
-  Info,
 } from "lucide-react"
 import { useStepupGuard } from "@/hooks/use-stepup-guard"
 
@@ -30,135 +23,14 @@ interface Connection {
   assign_membership_on_login: boolean
 }
 
-interface ScimConfig {
-  tenant_name: string
-  connection_id: string
-  strategy: string
-  token_endpoint: string
-  user_id_attribute: string
-}
-
-// ─── SCIM Panel ───────────────────────────────────────────────────────────────
-
-function ScimPanel({ connectionId }: { connectionId: string }) {
-  const [config, setConfig] = useState<ScimConfig | null>(null)
-  const [token, setToken] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [provisioning, setProvisioning] = useState(false)
-  const [rotating, setRotating] = useState(false)
-  const [copied, setCopied] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    fetch(`/api/portal/connections/${connectionId}/scim`)
-      .then((r) => r.json())
-      .then((data) => setConfig(data))
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [connectionId])
-
-  const enableScim = async () => {
-    setProvisioning(true)
-    setError(null)
-    const res = await fetch(`/api/portal/connections/${connectionId}/scim`, { method: "POST" })
-    const data = await res.json()
-    if (!res.ok) { setError(data.error); setProvisioning(false); return }
-    setConfig(data)
-    setProvisioning(false)
-  }
-
-  const rotateToken = async () => {
-    setRotating(true)
-    const res = await fetch(`/api/portal/connections/${connectionId}/scim`, { method: "PUT" })
-    const data = await res.json()
-    if (!res.ok) { setError(data.error); setRotating(false); return }
-    setToken(data.token)
-    setRotating(false)
-  }
-
-  const copyToClipboard = (text: string, key: string) => {
-    navigator.clipboard.writeText(text)
-    setCopied(key)
-    setTimeout(() => setCopied(null), 2000)
-  }
-
-  if (loading) return <div className="flex justify-center py-4"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-
-  if (!config) {
-    return (
-      <div className="space-y-4">
-        <Alert variant="info">
-          <Info className="w-4 h-4" />
-          <AlertDescription>
-            SCIM provisioning is not yet enabled for this connection. Enable it to automatically sync
-            users from your identity provider.
-          </AlertDescription>
-        </Alert>
-        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-        <Button onClick={enableScim} disabled={provisioning}>
-          {provisioning ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Enabling…</> : "Enable SCIM provisioning"}
-        </Button>
-      </div>
-    )
-  }
-
-  const scimUrl = config.token_endpoint
-
-  return (
-    <div className="space-y-4">
-      <Alert variant="success">
-        <CheckCircle2 className="w-4 h-4" />
-        <AlertDescription>SCIM provisioning is enabled for this connection.</AlertDescription>
-      </Alert>
-      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-
-      <div className="space-y-3">
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">SCIM Base URL</Label>
-          <div className="flex items-center gap-2">
-            <Input value={scimUrl ?? "—"} readOnly className="font-mono text-xs" />
-            <Button variant="outline" size="sm" onClick={() => scimUrl && copyToClipboard(scimUrl, "url")}>
-              {copied === "url" ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
-            </Button>
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Bearer Token</Label>
-          {token ? (
-            <div className="flex items-center gap-2">
-              <Input value={token} readOnly className="font-mono text-xs" />
-              <Button variant="outline" size="sm" onClick={() => copyToClipboard(token, "token")}>
-                {copied === "token" ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
-              </Button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Input value="••••••••••••••••••••••••" readOnly className="font-mono text-xs" />
-              <Button variant="outline" size="sm" onClick={rotateToken} disabled={rotating}>
-                {rotating ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-              </Button>
-            </div>
-          )}
-          <p className="text-xs text-muted-foreground">
-            {token ? "Copy this token now — it will not be shown again." : "Click the refresh button to generate a new bearer token."}
-          </p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ─── Main Page ────────────────────────────────────────────────────────────────
-
 export default function FederationPage() {
   const { checking, unauthorized } = useStepupGuard("manage:federation")
   const [connections, setConnections] = useState<Connection[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [expandedScim, setExpandedScim] = useState<string | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const [launchingSSO, setLaunchingSSO] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
 
   const fetchConnections = async () => {
     setLoading(true)
@@ -186,6 +58,24 @@ export default function FederationPage() {
     } catch (e: any) {
       setError(e.message)
       setLaunchingSSO(false)
+    }
+  }
+
+  const handleEdit = async (connectionId: string) => {
+    setEditingId(connectionId)
+    setError(null)
+    try {
+      const res = await fetch("/api/portal/sso-ticket", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ connectionId }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      window.location.href = data.ticket_url
+    } catch (e: any) {
+      setError(e.message)
+      setEditingId(null)
     }
   }
 
@@ -256,7 +146,7 @@ export default function FederationPage() {
           </div>
         ) : (
           connections.map((c) => (
-            <div key={c.connection_id} className="border rounded-lg bg-card overflow-hidden">
+            <div key={c.connection_id} className="border rounded-lg bg-card">
               <div className="flex items-center justify-between p-4 gap-4">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-xs font-bold text-primary uppercase">
@@ -269,13 +159,18 @@ export default function FederationPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary" className="text-xs">Active</Badge>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setExpandedScim(expandedScim === c.connection.id ? null : c.connection.id)}
-                  >
-                    SCIM
-                  </Button>
+                  {c.connection.strategy !== "auth0" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={editingId === c.connection.id}
+                      onClick={() => handleEdit(c.connection.id)}
+                    >
+                      {editingId === c.connection.id
+                        ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Opening…</>
+                        : <><ExternalLink className="w-4 h-4 mr-2" />Edit</>}
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -287,13 +182,6 @@ export default function FederationPage() {
                   </Button>
                 </div>
               </div>
-
-              {expandedScim === c.connection.id && (
-                <div className="border-t p-4 bg-muted/30">
-                  <h4 className="text-sm font-semibold mb-3">SCIM Provisioning</h4>
-                  <ScimPanel connectionId={c.connection.id} />
-                </div>
-              )}
             </div>
           ))
         )}
