@@ -12,6 +12,8 @@ export function useStepupGuard(requiredScope: string) {
       .then((r) => r.json())
       .then(({ scope, org_id }) => {
         const granted = (scope ?? "").split(" ").filter(Boolean)
+        console.log(`[stepup:${requiredScope}] granted scopes:`, granted)
+        console.log(`[stepup:${requiredScope}] has scope:`, granted.includes(requiredScope))
         if (!granted.includes(requiredScope)) {
           const alreadyAttempted = sessionStorage.getItem(attemptKey) === "1"
           if (alreadyAttempted) {
