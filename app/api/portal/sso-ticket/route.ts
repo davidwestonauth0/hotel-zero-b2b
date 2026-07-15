@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { auth0 } from "@/lib/auth0"
-import { createSsoTicket } from "@/lib/auth0-management"
+import { createSsoTicket, getOrganizationConnections } from "@/lib/auth0-management"
 
 export async function POST(req: Request) {
   const session = await auth0.getSession()
@@ -15,6 +15,13 @@ export async function POST(req: Request) {
       const body = await req.json()
       connectionId = body.connectionId
     } catch {}
+
+    if (!connectionId) {
+      // If an enterprise connection already exists, use it — avoids 409 on connection_config
+      const connections = await getOrganizationConnections(orgId)
+      const existing = (connections ?? []).find((c: any) => c.connection?.strategy !== "auth0")
+      connectionId = existing?.connection?.id
+    }
 
     const ticket = await createSsoTicket(orgId, connectionId)
     return NextResponse.json({ ticket_url: ticket.ticket })
