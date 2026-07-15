@@ -326,11 +326,9 @@ export async function createSsoTicket(orgId: string, connectionId?: string, ttlS
     method: "POST",
     body: JSON.stringify({
       ...connectionField,
-      enabled_organizations: [{
-        organization_id: orgId,
-        domain_aliases_config: { domain_verification: "optional" },
-        use_for_organization_discovery: true,
-      }],
+      enabled_organizations: [{ organization_id: orgId }],
+      domain_aliases_config: { domain_verification: "optional" },
+      use_for_organization_discovery: true,
       provisioning_config: {
         scopes: [
           "get:users", "post:users", "put:users", "patch:users", "delete:users",
