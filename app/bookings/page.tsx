@@ -8,6 +8,7 @@ import { Calendar, MapPin, Users, Hotel, ArrowRight } from "lucide-react"
 import { auth0 } from "@/lib/auth0"
 import { listBookingsForCurrentUser } from "@/lib/api/bookings-client"
 import { AddToCalendarButton } from "@/components/add-to-calendar-button"
+import { AccessTokenError } from "@auth0/nextjs-auth0/errors"
 
 export default async function BookingsPage() {
   const session = await auth0?.getSession()
@@ -15,7 +16,18 @@ export default async function BookingsPage() {
     redirect("/auth/login?returnTo=/bookings")
   }
 
-  const bookings = await listBookingsForCurrentUser()
+  let bookings
+  try {
+    bookings = await listBookingsForCurrentUser()
+  } catch (e) {
+    if (e instanceof AccessTokenError) {
+      const orgId = session?.user?.org_id as string | undefined
+      const params = new URLSearchParams({ returnTo: "/bookings" })
+      if (orgId) params.set("organization", orgId)
+      redirect(`/auth/login?${params}`)
+    }
+    throw e
+  }
   const today = new Date().toISOString().slice(0, 10)
 
   return (

@@ -33,6 +33,10 @@ export function Header() {
                       My Bookings
                     </Link>
 
+                    <Link href="/profile" className="text-foreground hover:text-primary transition-colors">
+                      Profile
+                    </Link>
+
                     {user.org_id && (
                       <Link href="/portal" className="text-foreground hover:text-primary transition-colors flex items-center gap-1">
                         <Settings className="w-4 h-4" />

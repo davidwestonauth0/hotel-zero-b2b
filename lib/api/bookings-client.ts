@@ -23,11 +23,20 @@ async function callBookingsApi(
 ): Promise<Response> {
   if (!auth0) throw new Error("Auth0 is not configured")
 
+  const session = await auth0.getSession()
+  console.log("[bookings] session tokenSet:", {
+    scope: session?.tokenSet?.scope,
+    expiresAt: session?.tokenSet?.expiresAt,
+    hasRefreshToken: !!session?.tokenSet?.refreshToken,
+  })
+  console.log("[bookings] requesting AT for audience:", BOOKINGS_AUDIENCE, "scope:", init.scope)
+
   const tokenSet = await auth0.getAccessToken({
     audience: BOOKINGS_AUDIENCE,
     scope: init.scope,
     refresh: true,
   })
+  console.log("[bookings] got AT scope:", tokenSet?.scope, "expiresAt:", tokenSet?.expiresAt)
   if (!tokenSet?.token) {
     throw new Error("Could not obtain access token from Auth0 session")
   }
