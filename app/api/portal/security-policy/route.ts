@@ -1,34 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth0 } from "@/lib/auth0"
 import { getOrganization, updateOrganization } from "@/lib/auth0-management"
-
-interface SecurityPolicy {
-  enforce: boolean
-  allowRemember: boolean
-  interval: number
-  stepupActions: string[]
-  ipAllowList: string
-  ipDenyList: string
-  sessionTimeout: number
-  sessionIdleTimeout: number
-}
-
-interface FactorsConfig {
-  factors: string[]
-}
-
-const DEFAULT_POLICY: SecurityPolicy = {
-  enforce: false,
-  allowRemember: false,
-  interval: 15,
-  stepupActions: [],
-  ipAllowList: "",
-  ipDenyList: "",
-  sessionTimeout: 120,
-  sessionIdleTimeout: 60,
-}
-
-const DEFAULT_FACTORS: FactorsConfig = { factors: [] }
+import { DEFAULT_POLICY, DEFAULT_FACTORS, type SecurityPolicy, type FactorsConfig } from "@/lib/security-policy"
 
 function parseJson<T>(raw: string | undefined, fallback: T): T {
   if (!raw) return fallback

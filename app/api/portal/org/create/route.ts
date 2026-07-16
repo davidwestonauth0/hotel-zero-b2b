@@ -6,6 +6,7 @@ import {
   ensurePortalRoles,
   assignMemberRoles,
 } from "@/lib/auth0-management"
+import { DEFAULT_POLICY, DEFAULT_FACTORS } from "@/lib/security-policy"
 
 export async function POST(req: Request) {
   const session = await auth0.getSession()
@@ -18,8 +19,14 @@ export async function POST(req: Request) {
 
   const slug = display_name.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-").slice(0, 50)
 
+  const orgMetadata = {
+    ...metadata,
+    securityPolicy: JSON.stringify(DEFAULT_POLICY),
+    factors: JSON.stringify(DEFAULT_FACTORS),
+  }
+
   try {
-    const org = await createOrganization(slug, display_name, metadata)
+    const org = await createOrganization(slug, display_name, orgMetadata)
     const userId = session.user.sub as string
     await addOrganizationMember(org.id, userId)
     const roleIds = await ensurePortalRoles()
