@@ -1,12 +1,16 @@
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { auth0 } from "@/lib/auth0"
+import { ROLES_CLAIM } from "@/lib/roles"
 import { PortalSidebar } from "@/components/portal/portal-sidebar"
 import { Hotel } from "lucide-react"
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const session = await auth0.getSession()
   if (!session) redirect("/auth/login?returnTo=/portal")
+
+  const tokenRoles = (session.user[ROLES_CLAIM] as string[] | undefined) ?? []
+  if (!tokenRoles.includes("travel-manager")) redirect("/?error=portal_access_denied")
 
   return (
     <div className="min-h-screen bg-background flex flex-col">

@@ -2,7 +2,6 @@
 
 import { useEffect, useState, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useUser } from "@auth0/nextjs-auth0"
 import { useStepupGuard } from "@/hooks/use-stepup-guard"
 import Link from "next/link"
 import { Header } from "@/components/header"
@@ -11,10 +10,9 @@ import { Card } from "@/components/ui/card"
 import { CheckCircle2 } from "lucide-react"
 
 function ConfirmationContent() {
-  const { checking, unauthorized } = useStepupGuard("make:booking")
+  const { checking, unauthorized, orgRole } = useStepupGuard("make:booking")
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { user } = useUser()
   const [booking, setBooking] = useState<any>(null)
   const bookingId = searchParams.get("id")
 
@@ -29,6 +27,15 @@ function ConfirmationContent() {
 
   if (checking) return null
   if (unauthorized) return <div className="py-16 text-center text-muted-foreground">You are not authorised to complete this booking.</div>
+  if (orgRole === "guest") return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className="container mx-auto px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold mb-2">Bookings not available</h1>
+        <p className="text-muted-foreground">Guest accounts cannot make bookings. Please contact your travel manager.</p>
+      </main>
+    </div>
+  )
   if (!booking) return null
 
   return (
@@ -77,7 +84,7 @@ function ConfirmationContent() {
             </div>
           </Card>
 
-          {!user && booking.isGuest && (
+          {booking.isGuest && (
             <Card className="p-6 bg-primary/5 border-primary/20 mb-8">
               <h3 className="text-lg font-bold text-foreground mb-2">Create an account to manage your bookings</h3>
               <p className="text-muted-foreground mb-4">
@@ -96,11 +103,9 @@ function ConfirmationContent() {
                 Back to Home
               </Button>
             </Link>
-            {user && (
-              <Link href="/bookings">
-                <Button size="lg">View My Bookings</Button>
-              </Link>
-            )}
+            <Link href="/bookings">
+              <Button size="lg">View My Bookings</Button>
+            </Link>
           </div>
         </div>
       </main>

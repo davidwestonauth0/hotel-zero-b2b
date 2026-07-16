@@ -321,7 +321,7 @@ export async function createSsoTicket(orgId: string, connectionId?: string, ttlS
   if (!profileId) throw new Error("AUTH0_SSP_ID is not set")
   const connectionField = connectionId
     ? { connection_id: connectionId }
-    : { connection_config: { name: `sso-${orgId.replace("org_", "")}` } }
+    : { connection_config: { name: `sso-${orgId.replace("org_", "")}-${Date.now().toString(36)}` } }
   return mgmtFetch(`/self-service-profiles/${profileId}/sso-ticket`, {
     method: "POST",
     body: JSON.stringify({
@@ -329,12 +329,15 @@ export async function createSsoTicket(orgId: string, connectionId?: string, ttlS
       enabled_organizations: [{ organization_id: orgId }],
       domain_aliases_config: { domain_verification: "optional" },
       use_for_organization_discovery: true,
-      provisioning_config: {
-        scopes: [
-          "get:users", "post:users", "put:users", "patch:users", "delete:users",
-          "get:groups", "post:groups", "put:groups", "patch:groups", "delete:groups",
-        ],
-      },
+      ...(!connectionId && {
+        enabled_clients: [],
+        provisioning_config: {
+          scopes: [
+            "get:users", "post:users", "put:users", "patch:users", "delete:users",
+            "get:groups", "post:groups", "put:groups", "patch:groups", "delete:groups",
+          ],
+        },
+      }),
       ttl_sec: ttlSec,
     }),
   })

@@ -29,6 +29,10 @@ export async function POST(req: Request) {
     throw err
   }
 
+  if (access.roles.includes("guest")) {
+    return NextResponse.json({ error: "Guests are not permitted to make bookings" }, { status: 403 })
+  }
+
   const body = (await req.json()) as {
     hotelId: string
     roomId: string

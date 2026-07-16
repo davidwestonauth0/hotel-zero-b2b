@@ -163,8 +163,8 @@ export default function FederationPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={editingId === c.connection.id}
-                      onClick={() => handleEdit(c.connection.id)}
+                      disabled={editingId === (c.connection.id ?? c.connection_id)}
+                      onClick={() => handleEdit(c.connection.id ?? c.connection_id)}
                     >
                       {editingId === c.connection.id
                         ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Opening…</>

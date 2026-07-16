@@ -2,6 +2,7 @@ import "server-only"
 import { ApiClient, VerifyAccessTokenError } from "@auth0/auth0-api-js"
 
 import { getDomain } from "@/lib/auth0"
+import { ROLES_CLAIM } from "@/lib/roles"
 
 export const BOOKINGS_AUDIENCE = process.env.BOOKINGS_AUDIENCE || ""
 
@@ -28,6 +29,7 @@ export class BookingsAuthError extends Error {
 export interface BookingsAccess {
   sub: string
   scope: string[]
+  roles: string[]
   clientId?: string
   /** Present when the token was minted within an Auth0 Organization context (the B2B app). */
   orgId?: string
@@ -61,6 +63,7 @@ export async function verifyBookingsAccess(request: Request): Promise<BookingsAc
     return {
       sub: decoded.sub,
       scope: typeof decoded.scope === "string" ? decoded.scope.split(" ").filter(Boolean) : [],
+      roles: (decoded[ROLES_CLAIM] as string[] | undefined) ?? [],
       clientId: (decoded.client_id as string | undefined) ?? (decoded.azp as string | undefined),
       orgId: decoded.org_id as string | undefined,
     }
