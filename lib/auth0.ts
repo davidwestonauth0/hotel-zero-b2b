@@ -43,7 +43,7 @@ async onCallback(error, context, session) {
     }
 
     if (!session?.user?.org_id) {
-      return NextResponse.redirect(new URL("hhttps://hotelzero.westondemos.co.uk/auth/login?ext-skip=true"))
+      return NextResponse.redirect(new URL("https://hotelzero.westondemos.co.uk/auth/login?ext-skip=true"))
     }
 
     return NextResponse.redirect(
