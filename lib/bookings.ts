@@ -1,6 +1,7 @@
 import "server-only"
 import { createClient } from "@/lib/supabase/server"
 import { getRoomById } from "@/lib/hotels"
+import { writeTuples, bookingRef, orgRef, userRef } from "@/lib/fga"
 
 export interface Booking {
   id: string
@@ -93,7 +94,19 @@ export async function createBooking(args: {
     .single()
 
   if (error) throw new Error(error.message)
-  return data as Booking
+  const booking = data as Booking
+
+  const tuples = []
+  if (booking.org_id) tuples.push({ user: orgRef(booking.org_id), relation: "org", object: bookingRef(booking.id) })
+  if (booking.user_sub) tuples.push({ user: userRef(booking.user_sub), relation: "traveller", object: bookingRef(booking.id) })
+  if (booking.booked_by_sub) tuples.push({ user: userRef(booking.booked_by_sub), relation: "booked_by", object: bookingRef(booking.id) })
+  try {
+    await writeTuples(tuples)
+  } catch (e) {
+    console.error("[fga] failed to write booking tuples", booking.id, e)
+  }
+
+  return booking
 }
 
 export async function getBookingsForUser(userSub: string): Promise<BookingWithDetails[]> {

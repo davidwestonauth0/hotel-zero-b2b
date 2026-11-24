@@ -76,10 +76,10 @@ export default function AddEmployeePage() {
           Add multiple employees via bulk upload
         </Link>
         <Link
-          href="/portal/employees/invite"
+          href="/portal/employees"
           className="text-sm text-primary underline hover:text-primary/80 border border-primary/30 rounded px-3 py-1.5"
         >
-          Invite employees to add themselves
+          Invite employees from the employee list
         </Link>
       </div>
 

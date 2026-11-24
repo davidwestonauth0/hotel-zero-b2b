@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "@auth0/universal-components-react/styles";
 
 @custom-variant dark (&:is(.dark *));
 

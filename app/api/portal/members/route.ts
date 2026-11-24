@@ -1,33 +1,23 @@
 import { NextResponse } from "next/server"
 import { auth0 } from "@/lib/auth0"
-import {
-  getOrganizationMembers,
-  getMemberRoles,
-  createUser,
-  getUserByEmail,
-  addOrganizationMember,
-  ensurePortalRoles,
-  assignMemberRoles,
-  ROLE_DISPLAY,
-  type PortalRole,
-} from "@/lib/auth0-management"
+import { listMembers, getMemberRoles, assignMemberRoles, getRoleIdByName } from "@/lib/api/my-org-client"
+import { createUser, getUserByEmail, addOrganizationMember, ROLE_DISPLAY, type PortalRole } from "@/lib/auth0-management"
 
 export async function GET(req: Request) {
   const session = await auth0.getSession()
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const orgId = session.user.org_id as string | undefined
-  if (!orgId) return NextResponse.json({ error: "No organisation" }, { status: 403 })
+  if (!session.user.org_id) return NextResponse.json({ error: "No organisation" }, { status: 403 })
 
   const { searchParams } = new URL(req.url)
   const page = parseInt(searchParams.get("page") ?? "0")
 
   try {
-    const result = await getOrganizationMembers(orgId, page)
-    const members = result.members ?? result ?? []
+    const result = await listMembers(page)
+    const members = result?.members ?? result ?? []
 
     const withRoles = await Promise.all(
       members.map(async (m: { user_id: string; email: string; name: string; picture?: string }) => {
-        const roles = await getMemberRoles(orgId, m.user_id)
+        const roles = await getMemberRoles(m.user_id)
         const primaryRole = roles?.[0]?.name as PortalRole | undefined
         return {
           user_id: m.user_id,
@@ -36,12 +26,11 @@ export async function GET(req: Request) {
           picture: m.picture,
           role: primaryRole ?? null,
           roleDisplay: primaryRole ? ROLE_DISPLAY[primaryRole] : "No role",
-          roles,
         }
       })
     )
 
-    return NextResponse.json({ members: withRoles, total: result.total ?? withRoles.length })
+    return NextResponse.json({ members: withRoles, total: result?.total ?? withRoles.length })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
   }
@@ -63,21 +52,14 @@ export async function POST(req: Request) {
   try {
     let user = await getUserByEmail(email)
     if (!user) {
-      user = await createUser({
-        email,
-        name: `${given_name} ${family_name}`,
-        given_name,
-        family_name,
-        phone_number: phone_number || undefined,
-      })
+      user = await createUser({ email, name: `${given_name} ${family_name}`, given_name, family_name, phone_number: phone_number || undefined })
     }
 
     await addOrganizationMember(orgId, user.user_id)
 
     if (role) {
-      const roleIds = await ensurePortalRoles()
-      const roleId = roleIds[role as PortalRole]
-      if (roleId) await assignMemberRoles(orgId, user.user_id, [roleId])
+      const roleId = await getRoleIdByName(role)
+      if (roleId) await assignMemberRoles(user.user_id, [roleId])
     }
 
     return NextResponse.json({ success: true, user_id: user.user_id }, { status: 201 })

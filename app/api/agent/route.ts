@@ -16,6 +16,7 @@ import { Auth0Interrupt, TokenVaultInterrupt } from "@auth0/ai/interrupts"
 
 import { auth0 } from "@/lib/auth0"
 import { openMcpSession } from "@/lib/agent/mcp-client"
+import { openGatewaySession } from "@/lib/agent/gateway-client"
 import { addBookingToCalendarTool } from "@/lib/agent/calendar-tool"
 import { createBookingTool } from "@/lib/agent/booking-tool"
 import { createListOrgEmployeesTool, createGetBookingsTool } from "@/lib/agent/org-tools"
@@ -52,6 +53,7 @@ You have access to:
 - book_hotel to place a confirmed booking. Always confirm the hotel, room type, dates, total price, and (if booking for a colleague) their name before calling it.
 - get_customer_bookings to look up bookings — travel managers see the whole organization's bookings, others see only their own.
 - add_booking_to_calendar to add a confirmed booking to the caller's own Google Calendar.
+- Any additional tools provided by the caller's organization (for example Jira, Confluence, Slack, email or calendar). These vary per company, so use whatever is available: check the travel policy before suggesting hotels, raise an approval request if a stay exceeds policy, and notify the team after booking. Never assume a specific tool exists, and never claim you notified or filed something unless a tool call succeeded.
 
 Conversation style:
 - Be warm, concise, and professional.
@@ -85,7 +87,12 @@ export async function POST(req: Request) {
 
   const mcpSession = await openMcpSession()
 
+  const gatewaySession = await openGatewaySession()
+
   const tools: Record<string, Tool> = {
+    // Gateway tools are the org's own connected apps (Jira, Slack, Gmail...).
+    // Spread first so our local, role-checked tools always win on name clashes.
+    ...(gatewaySession?.tools ?? {}),
     ...mcpSession.tools,
     book_hotel: createBookingTool(caller),
     list_org_employees: createListOrgEmployeesTool(caller),
@@ -137,6 +144,7 @@ export async function POST(req: Request) {
     }),
     onFinish: async () => {
       await mcpSession.close()
+      await gatewaySession?.close()
     },
   })
 

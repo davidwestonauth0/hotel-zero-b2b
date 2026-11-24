@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server"
 import { auth0 } from "@/lib/auth0"
 import {
-  removeOrganizationMember,
+  getMember,
   getMemberRoles,
   assignMemberRoles,
   removeMemberRoles,
-  ensurePortalRoles,
-  getOrganizationMembers,
-  ROLE_DISPLAY,
-  type PortalRole,
-} from "@/lib/auth0-management"
+  removeMember,
+  getRoleIdByName,
+} from "@/lib/api/my-org-client"
+import { ROLE_DISPLAY, type PortalRole } from "@/lib/auth0-management"
 
 export async function GET(_req: Request, { params }: { params: { memberId: string } }) {
   const session = await auth0.getSession()
@@ -19,11 +18,11 @@ export async function GET(_req: Request, { params }: { params: { memberId: strin
 
   const memberId = decodeURIComponent(params.memberId)
   try {
-    const roles = await getMemberRoles(orgId, memberId)
+    const [member, roles] = await Promise.all([
+      getMember(memberId),
+      getMemberRoles(memberId),
+    ])
     const role = roles?.[0]?.name ?? null
-    // fetch basic profile from members list (Auth0 doesn't have a single-member endpoint)
-    const all = await getOrganizationMembers(orgId, 0, 100)
-    const member = (all?.members ?? []).find((m: any) => m.user_id === memberId)
     return NextResponse.json({
       user_id: memberId,
       name: member?.name ?? null,
@@ -48,7 +47,7 @@ export async function DELETE(_req: Request, { params }: { params: { memberId: st
   }
 
   try {
-    await removeOrganizationMember(orgId, memberId)
+    await removeMember(memberId)
     return NextResponse.json({ success: true })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
@@ -65,14 +64,13 @@ export async function PATCH(req: Request, { params }: { params: { memberId: stri
   const { role } = await req.json()
 
   try {
-    const existingRoles = await getMemberRoles(orgId, memberId)
+    const existingRoles = await getMemberRoles(memberId)
     if (existingRoles?.length) {
-      await removeMemberRoles(orgId, memberId, existingRoles.map((r: { id: string }) => r.id))
+      await removeMemberRoles(memberId, existingRoles.map((r: { id: string }) => r.id))
     }
     if (role) {
-      const roleIds = await ensurePortalRoles()
-      const roleId = roleIds[role as PortalRole]
-      if (roleId) await assignMemberRoles(orgId, memberId, [roleId])
+      const roleId = await getRoleIdByName(role)
+      if (roleId) await assignMemberRoles(memberId, [roleId])
     }
     return NextResponse.json({ success: true })
   } catch (e: any) {

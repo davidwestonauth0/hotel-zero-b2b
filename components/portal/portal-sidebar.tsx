@@ -13,6 +13,7 @@ import {
   Home,
   MessageSquare,
   LockKeyhole,
+  Globe,
 } from "lucide-react"
 
 const navItems = [
@@ -22,6 +23,7 @@ const navItems = [
   { href: "/portal/employee-questions", label: "Employee questions", icon: HelpCircle, stub: true },
   { href: "/portal/company", label: "Company details", icon: Building2 },
   { href: "/portal/federation", label: "Security & federation", icon: Shield },
+  { href: "/portal/domains", label: "Domains", icon: Globe },
   { href: "/portal/security", label: "Security policies", icon: LockKeyhole },
 ]
 

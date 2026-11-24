@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { auth0 } from "@/lib/auth0"
-import { getOrganization, updateOrganization } from "@/lib/auth0-management"
+import { getOrgDetails, updateOrgDetails } from "@/lib/api/my-org-client"
 import { DEFAULT_POLICY, DEFAULT_FACTORS, type SecurityPolicy, type FactorsConfig } from "@/lib/security-policy"
 
 function parseJson<T>(raw: string | undefined, fallback: T): T {
@@ -31,11 +31,11 @@ export async function GET() {
   // }
 
   try {
-    const org = await getOrganization(orgId)
+    const org = await getOrgDetails()
     const metadata = org.metadata ?? {}
     const needsInit = !metadata.securityPolicy || !metadata.factors
     if (needsInit) {
-      await updateOrganization(orgId, {
+      await updateOrgDetails({
         metadata: {
           ...(!metadata.securityPolicy && { securityPolicy: JSON.stringify(DEFAULT_POLICY) }),
           ...(!metadata.factors && { factors: JSON.stringify(DEFAULT_FACTORS) }),
@@ -63,7 +63,7 @@ export async function PATCH(req: Request) {
 
   const body = await req.json()
   try {
-    await updateOrganization(orgId, {
+    await updateOrgDetails({
       metadata: {
         securityPolicy: JSON.stringify(body.securityPolicy),
         factors: JSON.stringify(body.factors),

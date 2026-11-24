@@ -36,21 +36,29 @@ async function getMcpAccessToken(): Promise<string> {
 /**
  * Open an MCP HTTP client to our own /api/mcp endpoint, authenticating with
  * a bearer access token for the MCP audience — the same endpoint external
- * MCP clients (Claude.ai, MCP Inspector, etc.) can connect to. Returns a
- * Vercel AI SDK tool map derived from the MCP tools the server exposes.
+ * MCP clients (Claude.ai, MCP Inspector, etc.) can connect to.
  */
 export async function openMcpSession(): Promise<McpSessionTools> {
-  const accessToken = await getMcpAccessToken()
-  const url = new URL(`${APP_BASE_URL}/api/mcp`)
+  return connectMcp({
+    url: new URL(`${APP_BASE_URL}/api/mcp`),
+    accessToken: await getMcpAccessToken(),
+    clientName: "hotelzero-b2b-in-app-agent",
+  })
+}
 
+/**
+ * Connect an MCP HTTP client to `url` with a bearer token and return a Vercel
+ * AI SDK tool map derived from the tools the server exposes.
+ */
+export async function connectMcp(args: { url: URL; accessToken: string; clientName: string }): Promise<McpSessionTools> {
   const customFetch: typeof fetch = async (info, init) => {
     const headers = new Headers(init?.headers ?? {})
-    headers.set("Authorization", `Bearer ${accessToken}`)
+    headers.set("Authorization", `Bearer ${args.accessToken}`)
     return fetch(info, { ...init, headers })
   }
 
-  const transport = new StreamableHTTPClientTransport(url, { fetch: customFetch })
-  const client = new Client({ name: "hotelzero-b2b-in-app-agent", version: "1.0.0" }, { capabilities: {} })
+  const transport = new StreamableHTTPClientTransport(args.url, { fetch: customFetch })
+  const client = new Client({ name: args.clientName, version: "1.0.0" }, { capabilities: {} })
   await client.connect(transport)
 
   const { tools: mcpTools } = await client.listTools()

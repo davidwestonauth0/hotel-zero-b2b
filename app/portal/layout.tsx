@@ -3,6 +3,7 @@ import Link from "next/link"
 import { auth0 } from "@/lib/auth0"
 import { ROLES_CLAIM } from "@/lib/roles"
 import { PortalSidebar } from "@/components/portal/portal-sidebar"
+import { PortalComponentProvider } from "@/components/portal/component-provider"
 import { Hotel } from "lucide-react"
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -36,7 +37,9 @@ export default async function PortalLayout({ children }: { children: React.React
 
       <div className="flex flex-1 overflow-hidden">
         <PortalSidebar />
-        <main className="flex-1 overflow-y-auto p-6 pb-20 md:pb-6">{children}</main>
+        <main className="flex-1 overflow-y-auto p-6 pb-20 md:pb-6">
+          <PortalComponentProvider>{children}</PortalComponentProvider>
+        </main>
       </div>
     </div>
   )

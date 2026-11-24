@@ -1,0 +1,30 @@
+model
+  schema 1.1
+
+type user
+
+type organization
+  relations
+    # Written by Auth0 Event Streams (organization.member.* events)
+    define member: [user]
+
+    # Written by Auth0 Event Streams (organization.member.role.* events).
+    # Names match PORTAL_ROLES in lib/auth0-management.ts.
+    define travel_manager: [user]
+    define booker: [user]
+    define self_booker: [user]
+    define guest: [user]
+
+    define can_book: travel_manager or booker or self_booker
+    define can_book_for_others: travel_manager or booker
+    define can_see_org_bookings: travel_manager
+
+type booking
+  relations
+    # Written by the app when a booking is created
+    define org: [organization]
+    define traveller: [user]
+    define booked_by: [user]
+
+    define can_view: traveller or booked_by or can_see_org_bookings from org
+    define can_cancel: traveller or booked_by or can_see_org_bookings from org
