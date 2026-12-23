@@ -1,8 +1,10 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Star, MapPin, Wifi, Coffee, Utensils } from "lucide-react"
+import { Star, MapPin, Wifi, Coffee, Utensils, Lock } from "lucide-react"
 import { getFeaturedHotels } from "@/lib/hotels"
+import { auth0 } from "@/lib/auth0"
+import { getBookableHotelIds } from "@/lib/fga"
 
 const amenityIcons: Record<string, any> = {
   "Free Wifi": Wifi,
@@ -13,7 +15,14 @@ const amenityIcons: Record<string, any> = {
 }
 
 export async function FeaturedHotels() {
-  const hotels = await getFeaturedHotels(6)
+  const [hotels, session] = await Promise.all([
+    getFeaturedHotels(6),
+    auth0.getSession(),
+  ])
+
+  const bookableIds = session?.user?.sub
+    ? await getBookableHotelIds(session.user.sub)
+    : null
 
   return (
     <section className="container mx-auto px-4 py-16">
@@ -25,56 +34,77 @@ export async function FeaturedHotels() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {hotels.map((hotel) => (
-          <Card key={hotel.id} className="overflow-hidden group hover:shadow-lg transition-shadow">
-            <div className="relative h-48 bg-muted overflow-hidden">
-              <img
-                src={hotel.image_url || "/placeholder.svg"}
-                alt={hotel.name}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              />
-              <div className="absolute top-3 right-3 bg-card px-2 py-1 rounded-md flex items-center gap-1">
-                <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                <span className="font-semibold text-sm">{hotel.rating}</span>
-              </div>
-            </div>
-
-            <div className="p-5">
-              <h3 className="text-xl font-bold text-foreground mb-1">{hotel.name}</h3>
-              <div className="flex items-center gap-1 text-muted-foreground mb-3">
-                <MapPin className="w-4 h-4" />
-                <span className="text-sm">{hotel.location}</span>
-              </div>
-
-              <div className="flex items-center gap-1 text-sm text-muted-foreground mb-4">
-                <span>({hotel.reviews_count} reviews)</span>
-                <span>•</span>
-                <span>{hotel.amenities[0]}</span>
-              </div>
-
-              <div className="flex items-center gap-2 mb-4">
-                {hotel.amenities.slice(0, 3).map((amenity) => {
-                  const Icon = amenityIcons[amenity] || Coffee
-                  return (
-                    <div key={amenity} className="px-2 py-1 bg-secondary text-secondary-foreground rounded text-xs">
-                      {amenity}
-                    </div>
-                  )
-                })}
-              </div>
-
-              <div className="flex items-end justify-between">
-                <div>
-                  <span className="text-sm text-muted-foreground">Per night</span>
-                  <div className="text-2xl font-bold text-primary">£{hotel.priceFrom}</div>
+        {hotels.map((hotel) => {
+          const isPermitted = bookableIds === null || bookableIds.has(hotel.id)
+          return (
+            <Card
+              key={hotel.id}
+              className={`overflow-hidden group hover:shadow-lg transition-shadow ${
+                !isPermitted ? "opacity-75" : ""
+              }`}
+            >
+              <div className="relative h-48 bg-muted overflow-hidden">
+                <img
+                  src={hotel.image_url || "/placeholder.svg"}
+                  alt={hotel.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                {!isPermitted && (
+                  <div className="absolute top-3 left-3 bg-destructive/90 text-destructive-foreground px-2.5 py-1 rounded-md flex items-center gap-1 text-xs font-medium">
+                    <Lock className="w-3 h-3" />
+                    Policy Restricted
+                  </div>
+                )}
+                <div className="absolute top-3 right-3 bg-card px-2 py-1 rounded-md flex items-center gap-1">
+                  <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  <span className="font-semibold text-sm">{hotel.rating}</span>
                 </div>
-                <Link href={`/hotels/${hotel.id}`}>
-                  <Button className="font-semibold">View Rooms</Button>
-                </Link>
               </div>
-            </div>
-          </Card>
-        ))}
+
+              <div className="p-5">
+                <h3 className="text-xl font-bold text-foreground mb-1">{hotel.name}</h3>
+                <div className="flex items-center gap-1 text-muted-foreground mb-3">
+                  <MapPin className="w-4 h-4" />
+                  <span className="text-sm">{hotel.location}</span>
+                </div>
+
+                <div className="flex items-center gap-1 text-sm text-muted-foreground mb-4">
+                  <span>({hotel.reviews_count} reviews)</span>
+                  <span>•</span>
+                  <span>{hotel.amenities[0]}</span>
+                </div>
+
+                <div className="flex items-center gap-2 mb-4">
+                  {hotel.amenities.slice(0, 3).map((amenity) => {
+                    const Icon = amenityIcons[amenity] || Coffee
+                    return (
+                      <div key={amenity} className="px-2 py-1 bg-secondary text-secondary-foreground rounded text-xs">
+                        {amenity}
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div className="flex items-end justify-between">
+                  <div>
+                    <span className="text-sm text-muted-foreground">Per night</span>
+                    <div className="text-2xl font-bold text-primary">£{hotel.priceFrom}</div>
+                  </div>
+                  {isPermitted ? (
+                    <Link href={`/hotels/${hotel.id}`}>
+                      <Button className="font-semibold">View Rooms</Button>
+                    </Link>
+                  ) : (
+                    <Button variant="outline" disabled className="font-semibold gap-1.5">
+                      <Lock className="w-3.5 h-3.5" />
+                      Not Permitted
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Card>
+          )
+        })}
       </div>
     </section>
   )

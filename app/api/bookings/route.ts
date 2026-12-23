@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 
 import { tryVerifyBookingsAccess, requireScope, BookingsAuthError } from "@/lib/api/auth-bookings"
 import { createBooking, getBookingsForUser } from "@/lib/bookings"
+import { canBookHotel } from "@/lib/fga"
 
 export async function GET(req: Request) {
   const access = await tryVerifyBookingsAccess(req)
@@ -41,6 +42,14 @@ export async function POST(req: Request) {
     guests: number
     guestName: string
     guestEmail: string
+  }
+
+  const allowed = await canBookHotel(access.sub, body.hotelId)
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "You are not permitted to book this hotel under your organisation's travel policy" },
+      { status: 403 },
+    )
   }
 
   try {

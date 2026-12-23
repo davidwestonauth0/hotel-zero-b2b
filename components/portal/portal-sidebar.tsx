@@ -9,6 +9,7 @@ import {
   Users,
   KeyRound,
   ShieldCheck,
+  Hotel,
   ArrowLeft,
   ExternalLink,
 } from "lucide-react"
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { href: "/portal/domains", label: "Verified Domains", icon: Globe },
   { href: "/portal/employees", label: "Employees", icon: Users },
   { href: "/portal/federation", label: "SSO & Federation", icon: KeyRound },
+  { href: "/portal/hotel-policies", label: "Hotel Policies", icon: Hotel },
   { href: "/portal/security", label: "Security & Agents", icon: ShieldCheck },
 ]
 

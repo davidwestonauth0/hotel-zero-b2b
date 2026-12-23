@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation"
 import { useUser } from "@auth0/nextjs-auth0"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Users, Check } from "lucide-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Users, Check, Lock } from "lucide-react"
 
 interface Room {
   id: string
@@ -24,15 +25,23 @@ interface RoomSelectionProps {
   checkIn?: string
   checkOut?: string
   guests?: string
+  canBook?: boolean
 }
 
-export function RoomSelection({ hotel, checkIn, checkOut, guests }: RoomSelectionProps) {
+export function RoomSelection({
+  hotel,
+  checkIn,
+  checkOut,
+  guests,
+  canBook = true,
+}: RoomSelectionProps) {
   const router = useRouter()
   const { user } = useUser()
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null)
   const [isGuest, setIsGuest] = useState(!user)
 
   const handleBookNow = (room: Room) => {
+    if (!canBook) return
     setSelectedRoom(room)
     sessionStorage.setItem(
       "pendingBooking",
@@ -48,16 +57,27 @@ export function RoomSelection({ hotel, checkIn, checkOut, guests }: RoomSelectio
       }),
     )
     if (!isGuest) {
-    var returnTo = "/checkout";
-    window.location.href = "/auth/login?scope=make_booking openid profile email&returnTo=" + encodeURIComponent(returnTo);
+      const returnTo = "/checkout"
+      window.location.href =
+        "/auth/login?scope=make_booking openid profile email&returnTo=" +
+        encodeURIComponent(returnTo)
     } else {
-        router.push("/checkout")
+      router.push("/checkout")
     }
   }
 
   return (
     <section className="container mx-auto px-4 py-8 border-t">
       <h2 className="text-3xl font-bold text-foreground mb-6">Select Your Room</h2>
+
+      {!canBook && (
+        <Alert className="mb-6">
+          <Lock className="h-4 w-4" />
+          <AlertDescription>
+            Booking this hotel is restricted under your organisation&apos;s travel policy. Contact your Travel Manager to request access.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="space-y-4">
         {hotel.rooms.map((room) => (
@@ -93,8 +113,14 @@ export function RoomSelection({ hotel, checkIn, checkOut, guests }: RoomSelectio
                   <div className="text-sm text-muted-foreground">Per night</div>
                   <div className="text-3xl font-bold text-primary">£{room.price}</div>
                 </div>
-                <Button size="lg" onClick={() => handleBookNow(room)} className="font-semibold">
-                  Book Now
+                <Button
+                  size="lg"
+                  disabled={!canBook}
+                  onClick={() => handleBookNow(room)}
+                  className="font-semibold gap-1.5"
+                >
+                  {!canBook && <Lock className="w-4 h-4" />}
+                  {canBook ? "Book Now" : "Not Permitted"}
                 </Button>
               </div>
             </div>

@@ -3,8 +3,10 @@ import { Header } from "@/components/header"
 import { SearchBar } from "@/components/search-bar"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { MapPin, Star } from "lucide-react"
+import { MapPin, Star, Lock } from "lucide-react"
 import { searchHotels } from "@/lib/hotels"
+import { auth0 } from "@/lib/auth0"
+import { getBookableHotelIds } from "@/lib/fga"
 
 export default async function SearchPage({
   searchParams,
@@ -13,10 +15,17 @@ export default async function SearchPage({
 }) {
   const { destination, checkIn, checkOut, guests } = await searchParams
 
-  const hotels = await searchHotels({
-    location: destination || undefined,
-    guests: guests ? Number(guests) : undefined,
-  })
+  const [hotels, session] = await Promise.all([
+    searchHotels({
+      location: destination || undefined,
+      guests: guests ? Number(guests) : undefined,
+    }),
+    auth0.getSession(),
+  ])
+
+  const bookableIds = session?.user?.sub
+    ? await getBookableHotelIds(session.user.sub)
+    : null
 
   return (
     <div className="min-h-screen bg-background">
@@ -40,45 +49,70 @@ export default async function SearchPage({
         </h1>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {hotels.map((hotel) => (
-            <Card key={hotel.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-              <img
-                src={hotel.image_url || "/placeholder.svg"}
-                alt={hotel.name}
-                className="w-full h-48 object-cover"
-              />
-              <div className="p-4">
-                <h3 className="text-xl font-bold text-foreground mb-2">{hotel.name}</h3>
-                <div className="flex items-center gap-2 text-muted-foreground mb-3">
-                  <MapPin className="w-4 h-4" />
-                  <span className="text-sm">{hotel.location}</span>
+          {hotels.map((hotel) => {
+            const isPermitted = bookableIds === null || bookableIds.has(hotel.id)
+            return (
+              <Card
+                key={hotel.id}
+                className={`overflow-hidden hover:shadow-lg transition-shadow ${
+                  !isPermitted ? "opacity-75" : ""
+                }`}
+              >
+                <div className="relative">
+                  <img
+                    src={hotel.image_url || "/placeholder.svg"}
+                    alt={hotel.name}
+                    className="w-full h-48 object-cover"
+                  />
+                  {!isPermitted && (
+                    <div className="absolute top-3 left-3 bg-destructive/90 text-destructive-foreground px-2.5 py-1 rounded-md flex items-center gap-1 text-xs font-medium">
+                      <Lock className="w-3 h-3" />
+                      Policy Restricted
+                    </div>
+                  )}
                 </div>
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="flex items-center gap-1">
-                    <Star className="w-4 h-4 fill-primary text-primary" />
-                    <span className="font-semibold text-foreground">{hotel.rating}</span>
+                <div className="p-4">
+                  <h3 className="text-xl font-bold text-foreground mb-2">{hotel.name}</h3>
+                  <div className="flex items-center gap-2 text-muted-foreground mb-3">
+                    <MapPin className="w-4 h-4" />
+                    <span className="text-sm">{hotel.location}</span>
                   </div>
-                  <span className="text-sm text-muted-foreground">({hotel.reviews_count} reviews)</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-sm text-muted-foreground">From </span>
-                    <span className="text-2xl font-bold text-primary">£{hotel.priceFrom}</span>
-                    <span className="text-sm text-muted-foreground">/night</span>
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="flex items-center gap-1">
+                      <Star className="w-4 h-4 fill-primary text-primary" />
+                      <span className="font-semibold text-foreground">{hotel.rating}</span>
+                    </div>
+                    <span className="text-sm text-muted-foreground">({hotel.reviews_count} reviews)</span>
                   </div>
-                  <Link
-                    href={`/hotels/${hotel.id}?checkIn=${checkIn || ""}&checkOut=${checkOut || ""}&guests=${guests || "2"}`}
-                  >
-                    <Button>View Rooms</Button>
-                  </Link>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-sm text-muted-foreground">From </span>
+                      <span className="text-2xl font-bold text-primary">£{hotel.priceFrom}</span>
+                      <span className="text-sm text-muted-foreground">/night</span>
+                    </div>
+                    {isPermitted ? (
+                      <Link
+                        href={`/hotels/${hotel.id}?checkIn=${checkIn || ""}&checkOut=${checkOut || ""}&guests=${guests || "2"}`}
+                      >
+                        <Button>View Rooms</Button>
+                      </Link>
+                    ) : (
+                      <Button variant="outline" disabled className="gap-1.5">
+                        <Lock className="w-3.5 h-3.5" />
+                        Not Permitted
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            )
+          })}
         </div>
 
         {hotels.length === 0 && (
-          <p className="text-center text-muted-foreground py-12">No hotels matched your search — try different dates or a broader destination.</p>
+          <p className="text-center text-muted-foreground py-12">
+            No hotels matched your search — try different dates or a broader destination.
+          </p>
         )}
       </main>
     </div>
