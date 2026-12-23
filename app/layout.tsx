@@ -13,6 +13,11 @@ export const metadata: Metadata = {
   title: "HotelZero - Find Your Perfect Hotel",
   description: "Book quality hotels across the UK with HotelZero",
   generator: "v0.app",
+  icons: {
+    icon: [{ url: "/b2b-logo.svg", type: "image/svg+xml" }],
+    shortcut: "/b2b-logo.svg",
+    apple: "/b2b-logo.svg",
+  },
 }
 
 export default function RootLayout({
