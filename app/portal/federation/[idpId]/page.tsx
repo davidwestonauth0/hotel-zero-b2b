@@ -1,25 +1,26 @@
 "use client"
 
-import { useCallback, useMemo } from "react"
+import dynamic from "next/dynamic"
 import { useParams, useRouter } from "next/navigation"
-import { SsoProviderEdit } from "@auth0/universal-components-react"
 
-export default function FederationEditPage() {
+const SsoProviderEdit = dynamic(
+  () =>
+    import("@auth0/universal-components-react").then((m) => m.SsoProviderEdit),
+  { ssr: false },
+)
+
+export default function PortalFederationEditPage() {
   const router = useRouter()
-  const idpId = useParams().idpId as string
-
-  const back = useCallback(() => router.push("/portal/federation"), [router])
-  const updateAction = useMemo(() => ({ onAfter: back }), [back])
-  const deleteAction = useMemo(() => ({ onAfter: back }), [back])
-  const deleteFromOrganizationAction = useMemo(() => ({ onAfter: back }), [back])
+  const params = useParams<{ id: string }>()
+  const id = Array.isArray(params.id) ? params.id[0] : params.id
 
   return (
-    <div>
-      <h1 className="text-2xl font-semibold mb-6">Edit identity provider</h1>
+    <div className="space-y-6">
       <SsoProviderEdit
-        providerId={idpId}
-        sso={{ updateAction, deleteAction, deleteFromOrganizationAction }}
-        backButton={{ onClick: back }}
+        providerId={id}
+        backButton={{
+          onClick: () => router.push("/portal/federation"),
+        }}
       />
     </div>
   )
