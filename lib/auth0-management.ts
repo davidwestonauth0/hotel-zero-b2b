@@ -1,5 +1,3 @@
-import "server-only"
-
 // Auth0 Management API v2 helper for B2B org provisioning and role management.
 // Requires M2M app credentials in AUTH0_M2M_CLIENT_ID / AUTH0_M2M_CLIENT_SECRET.
 
