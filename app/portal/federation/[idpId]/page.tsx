@@ -11,13 +11,15 @@ const SsoProviderEdit = dynamic(
 
 export default function PortalFederationEditPage() {
   const router = useRouter()
-  const params = useParams<{ id: string }>()
-  const id = Array.isArray(params.id) ? params.id[0] : params.id
+  const params = useParams<{ idpId: string }>()
+  const idpId = Array.isArray(params.idpId) ? params.idpId[0] : params.idpId
+
+  if (!idpId) return null
 
   return (
     <div className="space-y-6">
       <SsoProviderEdit
-        providerId={id}
+        providerId={idpId}
         backButton={{
           onClick: () => router.push("/portal/federation"),
         }}
