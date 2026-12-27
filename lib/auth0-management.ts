@@ -4,7 +4,7 @@
 let cachedToken: { token: string; expiresAt: number } | null = null
 
 function domain(): string {
-  return process.env.AUTH0_DOMAIN!.replace(/^https?:\/\//, "").replace(/\/$/, "")
+  return process.env.AUTH0_MGMT_DOMAIN!.replace(/^https?:\/\//, "").replace(/\/$/, "")
 }
 
 async function getMgmtToken(): Promise<string> {
