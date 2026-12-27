@@ -4,7 +4,7 @@
 let cachedToken: { token: string; expiresAt: number } | null = null
 
 function domain(): string {
-  return process.env.AUTH0_MGMT_DOMAIN!.replace(/^https?:\/\//, "").replace(/\/$/, "")
+  return process.env.AUTH0_DOMAIN!.replace(/^https?:\/\//, "").replace(/\/$/, "")
 }
 
 async function getMgmtToken(): Promise<string> {
@@ -230,12 +230,44 @@ export async function getConnectionByName(
   return connections[0] ?? null
 }
 
+const connectionOrgCache = new Map<string, { orgIds: string[]; expiresAt: number }>()
+const CONNECTION_ORG_CACHE_TTL_MS = 5 * 60 * 1000
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function getEnabledConnectionsWithRetry(
+  orgId: string,
+  maxRetries = 3,
+): Promise<Array<{ connection_id: string }>> {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await mgmtFetch<Array<{ connection_id: string }>>(
+        `/organizations/${orgId}/enabled_connections`,
+      )
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      if (msg.includes("Management API 429") && attempt < maxRetries) {
+        await sleep(1000 * (attempt + 1))
+        continue
+      }
+      throw err
+    }
+  }
+  return []
+}
+
 /**
- * Finds all Auth0 Organizations that have the given connection_id enabled.
+ * Finds the Auth0 Organization(s) that have the given Enterprise connection_id enabled.
+ * Scans sequentially with 429 backoff and caches results to avoid Management API rate limits.
  */
 export async function findOrganizationsForConnection(
   connectionId: string,
 ): Promise<string[]> {
+  const cached = connectionOrgCache.get(connectionId)
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.orgIds
+  }
+
   const matchedOrgIds: string[] = []
   let from: string | undefined
 
@@ -252,22 +284,28 @@ export async function findOrganizationsForConnection(
     const orgs = page.organizations ?? []
     if (orgs.length === 0) break
 
-    const checks = await Promise.all(
-      orgs.map(async (org) => {
-        const enabled = await mgmtFetch<
-          Array<{ connection_id: string }>
-        >(`/organizations/${org.id}/enabled_connections`)
-        return enabled.some((c) => c.connection_id === connectionId) ? org.id : null
-      }),
-    )
-
-    for (const id of checks) {
-      if (id) matchedOrgIds.push(id)
+    for (const org of orgs) {
+      const enabled = await getEnabledConnectionsWithRetry(org.id)
+      if (enabled.some((c) => c.connection_id === connectionId)) {
+        matchedOrgIds.push(org.id)
+        // Enterprise SCIM connections belong to a single org — stop scanning immediately
+        connectionOrgCache.set(connectionId, {
+          orgIds: matchedOrgIds,
+          expiresAt: Date.now() + CONNECTION_ORG_CACHE_TTL_MS,
+        })
+        return matchedOrgIds
+      }
+      // Pace requests to stay under Auth0's per-second read limit
+      await sleep(150)
     }
 
     if (!page.next) break
     from = page.next
   }
 
+  connectionOrgCache.set(connectionId, {
+    orgIds: matchedOrgIds,
+    expiresAt: Date.now() + CONNECTION_ORG_CACHE_TTL_MS,
+  })
   return matchedOrgIds
 }
