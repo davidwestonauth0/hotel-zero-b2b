@@ -43,10 +43,6 @@ interface SecurityPolicy {
   sessionIdleTimeout: number
 }
 
-interface FactorsConfig {
-  factors: string[]
-}
-
 const DEFAULT_POLICY: SecurityPolicy = {
   enforce: false,
   allowRemember: false,
@@ -165,7 +161,7 @@ function SecurityPolicyForm({ initialData }: { initialData: { securityPolicy: an
 
   const toggleFactor = (id: string) =>
     setFactors((prev) =>
-      prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id],
     )
 
   const handleSave = async () => {
@@ -382,22 +378,38 @@ function SecurityPolicyForm({ initialData }: { initialData: { securityPolicy: an
 // ─── Page ──────────────────────────────────────────────────────────────────────
 
 export default function SecurityPage() {
-  const [state, setState] = useState<"loading" | "step_up" | "ready">("loading")
+  const [state, setState] = useState<"loading" | "step_up" | "error" | "ready">("loading")
   const [initialData, setInitialData] = useState<{ securityPolicy: any; factors: any } | null>(null)
   const [stepUpOrgId, setStepUpOrgId] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const loadPolicy = () => {
+    setState("loading")
+    setLoadError(null)
     fetch("/api/portal/security-policy")
       .then(async (r) => {
         const data = await r.json()
-        if (!r.ok && !(r.status === 403 && data.error === "step_up_required")) {
+        if (r.status === 403 && data.error === "step_up_required") {
+          setStepUpOrgId(data.org_id ?? null)
           setState("step_up")
-        } else {
-          setInitialData(data)
-          setState("ready")
+          return
         }
+        if (!r.ok) {
+          setLoadError(data.error || `Failed to load security policy (${r.status})`)
+          setState("error")
+          return
+        }
+        setInitialData(data)
+        setState("ready")
       })
-      .catch(() => setState("step_up"))
+      .catch((e) => {
+        setLoadError(e instanceof Error ? e.message : "Failed to load security policy")
+        setState("error")
+      })
+  }
+
+  useEffect(() => {
+    loadPolicy()
   }, [])
 
   if (state === "loading") {
@@ -409,5 +421,19 @@ export default function SecurityPage() {
   }
 
   if (state === "step_up") return <StepUpGate orgId={stepUpOrgId ?? undefined} />
+
+  if (state === "error") {
+    return (
+      <div className="max-w-3xl mx-auto space-y-4">
+        <Alert variant="destructive">
+          <AlertDescription>{loadError}</AlertDescription>
+        </Alert>
+        <Button variant="outline" onClick={loadPolicy}>
+          Retry
+        </Button>
+      </div>
+    )
+  }
+
   return <SecurityPolicyForm initialData={initialData} />
 }
